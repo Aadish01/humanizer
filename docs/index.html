@@ -7,65 +7,95 @@
 <link rel="icon" href="data:,">
 <title>Humanizer</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--text:#1d1d1b;--mute:#5c5b55;--line:#8a887f;--accent:#2f5d50;--on:#fff;--warn:#8a4b00}
-@media (prefers-color-scheme:dark){:root{--bg:#161715;--card:#1f201e;--text:#e8e7e2;--mute:#b3b2aa;--line:#6c6e66;--accent:#8fc7b5;--on:#10211c;--warn:#f0b66a}}
+:root{color-scheme:light;--bg:#f7f8fc;--card:#fff;--text:#14161f;--mute:#5b6070;--line:#dfe2ec;--soft:#f1f2f8;--tint:#eef0ff;--accent:#4f46e5;--hover:#4338ca;--warn:#b42318;--shadow:0 1px 2px rgba(20,22,31,.06),0 8px 24px rgba(20,22,31,.08)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
-main{max-width:900px;margin:0 auto;padding:24px 16px}
-h1{font-size:32px;margin:0}h2{font-size:24px;margin:40px 0 0;border-top:1px solid var(--line);padding-top:24px}
-.lead{font-size:20px;margin:0 0 20px}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:0}
+.logo span{color:var(--accent)}
+.hero{text-align:center;padding:40px 0 28px}
+h1{font-size:clamp(34px,7vw,56px);line-height:1.1;letter-spacing:-.03em;margin:0 0 12px}
+.lead{font-size:19px;color:var(--mute);margin:0 auto;max-width:560px}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:24px;margin-top:20px}
+h2{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);padding:6px;border-radius:12px;margin-bottom:16px}
+.tabs button{background:transparent;color:var(--mute);box-shadow:none;font-weight:600;min-height:44px;padding:8px 10px}
+.tabs button:hover{background:#e6e8f2;color:var(--text)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(20,22,31,.12)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pane{border-radius:12px;padding:16px;display:flex;flex-direction:column;min-height:220px}
+.pane.ai{background:var(--soft)}
+.pane.me{background:var(--tint)}
+.tag{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+.me .tag{color:var(--accent)}
+.box{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{color:var(--mute);font-size:15px;margin:12px 0 0;text-align:center}
 .name,label{display:block;font-weight:700;margin:0 0 6px}
-.step{font-size:19px;margin:24px 0 8px}
-.step b{display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;border-radius:50%;background:var(--accent);color:var(--on);margin-right:8px}
-input,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
-::placeholder{color:var(--mute);opacity:1}
-textarea{resize:vertical;min-height:160px}
-input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none}
-.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0}
+.step{display:flex;align-items:center;gap:10px;font-size:18px;margin:24px 0 8px}
+.step b{flex:none;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:var(--accent);color:#fff;font-size:15px}
+input,textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fbfbfe;color:var(--text);font:inherit}
+input:focus,textarea:focus{border-color:var(--accent);background:#fff}
+::placeholder{color:#8a8fa0;opacity:1}
+textarea{resize:vertical;min-height:150px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--accent)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0;font-weight:500}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
-button{min-height:48px;padding:10px 18px;border:2px solid var(--accent);border-radius:10px;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
-button.main,button[aria-pressed=true]{background:var(--accent);color:var(--on)}
-button.big{width:100%;min-height:60px;font-size:20px;margin-top:20px}
-#people button{flex:1 1 100%}
-button:disabled{opacity:.55;cursor:default}
+button{min-height:48px;padding:10px 18px;border:0;border-radius:12px;background:var(--tint);color:var(--accent);font:inherit;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+button:hover{background:#e0e3ff}
+button.main{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.3)}
+button.main:hover{background:var(--hover)}
+button.big{width:100%;min-height:58px;font-size:19px;margin-top:8px}
+button:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}
+.src{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);color:var(--text);font-weight:700;text-decoration:none;white-space:nowrap}
+.src:hover{color:var(--accent)}
 .hint{color:var(--mute);font-size:16px;margin:6px 0}
 .err,#warnings{color:var(--warn);font-weight:600;overflow-wrap:anywhere;margin:6px 0}
 .err:empty,#warnings:empty{margin:0}
-.panel{background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:16px;margin-top:12px}
-details{margin-top:24px}
-summary{min-height:44px;padding:8px 0;font-weight:700;cursor:pointer}
+.panel{background:var(--tint);border-radius:12px;padding:18px;margin-top:16px}
+.panel input{background:#fff}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:8px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;color:var(--accent)}
 details label{margin-top:12px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.src{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--accent);border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap}
-footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
+footer{text-align:center;margin-top:28px}
+@media (max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.pane{min-height:0}.hero{padding:28px 0 16px}.card{padding:18px}}
+@media (max-width:520px){.tabs{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><h1>Humanizer</h1><a class="src" href="https://github.com/Aadish01/humanizer" target="_blank" rel="noopener noreferrer">Source code</a></div>
-<p class="lead">Make AI text sound like you.</p>
+<div class="top"><p class="logo">Human<span>izer</span></p><a class="src" href="https://github.com/Aadish01/humanizer" target="_blank" rel="noopener noreferrer">Source code</a></div>
 
-<div class="cols">
-  <div>
-    <span class="name">AI wrote this</span>
-    <p class="box" id="demoDraft"></p>
-    <p class="name" style="margin-top:16px">Tap a person:</p>
-    <div class="row" id="people" role="group" aria-label="Choose a person"></div>
-  </div>
-  <div aria-live="polite">
-    <span class="name">Rewritten as them</span>
-    <p class="box" id="demoText"></p>
-    <p class="hint">The people are made up. The output is real.</p>
-  </div>
-</div>
+<header class="hero">
+  <h1>Make AI text sound like you.</h1>
+  <p class="lead">Paste a few things you wrote. Humanizer rewrites AI drafts in your voice and keeps the facts.</p>
+</header>
 
-<h2>Try it with your text</h2>
+<section class="card" aria-labelledby="demohead">
+  <h2 id="demohead">See it work</h2>
+  <p class="sub">One AI draft, rewritten for three different people.</p>
+  <div class="tabs" id="people" role="tablist" aria-label="Choose a person"></div>
+  <div class="cols">
+    <div class="pane ai">
+      <p class="tag">AI draft</p>
+      <p class="box" id="demoDraft">We are thrilled to announce that our team lunch has been rescheduled! Due to unforeseen maintenance at the venue, the event will now take place on Thursday, March 12 instead of Tuesday, March 10. Our new location, Lakeside Cafe, offers a vibrant atmosphere that fosters meaningful connection. Please ensure that you share your dietary preferences with Priya by Friday. We can't wait to see you there!</p>
+    </div>
+    <div class="pane me" aria-live="polite">
+      <p class="tag">In their voice</p>
+      <p class="box" id="demoText">hey so team lunch got moved, its thursday march 12 now not tuesday march 10, the venue has some maintenance thing going on. were doing it at lakeside cafe instead. pls tell priya ur dietary stuff by friday</p>
+    </div>
+  </div>
+  <p class="note">The people are made up. The output is real.</p>
+</section>
+
+<section class="card" aria-labelledby="tryhead">
+<h2 id="tryhead">Try it with your text</h2>
+<p class="sub">Three steps. You only need a key when you press the button.</p>
 
 <label class="step" for="samples"><b>1</b>Paste something you wrote</label>
 <textarea id="samples" aria-describedby="sampleshint err1" placeholder="For example: hey, running 10 min late, start without me. will bring the snacks!"></textarea>
@@ -77,7 +107,7 @@ footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
 <textarea id="source" maxlength="100000" aria-describedby="err2" placeholder="Paste the text the AI wrote"></textarea>
 <p class="err" id="err2" role="alert"></p>
 
-<p class="step name"><b>3</b>Get your version</p>
+<p class="step"><b>3</b>Get your version</p>
 <button type="button" class="main big" id="go">Make it sound like me</button>
 <p class="err" id="error" role="alert"></p>
 
@@ -113,13 +143,14 @@ footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
   <button type="button" id="forget">Delete my data</button>
   <p class="hint" id="forgot" role="status"></p>
 </details>
+</section>
 
 <footer class="hint">
-  <a href="https://github.com/Aadish01/humanizer">Source on GitHub</a>. Not undetectable. Check facts before you send.
+  <a href="https://github.com/Aadish01/humanizer" target="_blank" rel="noopener noreferrer">Source on GitHub</a>. Not undetectable. Check facts before you send.
 </footer>
 </main>
-<script src="prompts.js"></script>
-<script src="demo.js"></script>
-<script src="app.js"></script>
+<script src="prompts.js?v=1b0e5af2"></script>
+<script src="demo.js?v=6dce6b92"></script>
+<script src="app.js?v=fee7e4f4"></script>
 </body>
 </html>

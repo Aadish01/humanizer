@@ -87,4 +87,19 @@ for (const [a, b, want = []] of [
   ["We met Priya there.", "We met them there.", ["Missing name: Priya"]],
   ["## The Big Plan\nThe Road Ahead\n**Key Point:** ok. Then go.", "ok then go"],
 ]) assert.deepEqual(f(a, b), want, a);
+// cache busting: each script URL carries ?v=<first 8 hex of its sha256>; run `node test_web.mjs --stamp` after editing a script
+{
+  const {readFileSync, writeFileSync} = await import("node:fs");
+  const {createHash} = await import("node:crypto");
+  const page = new URL("./docs/index.html", import.meta.url);
+  let html = readFileSync(page, "utf8");
+  const hash = f => createHash("sha256").update(readFileSync(new URL("./docs/" + f, import.meta.url))).digest("hex").slice(0, 8);
+  if (process.argv.includes("--stamp")) {
+    html = html.replace(/<script src="([\w.-]+\.js)(\?v=\w*)?"><\/script>/g, (_, f) => `<script src="${f}?v=${hash(f)}"></script>`);
+    writeFileSync(page, html);
+  }
+  const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?v=(\w+))?"><\/script>/g)];
+  assert.deepEqual(scripts.map(m => m[1]), ["prompts.js", "demo.js", "app.js"]);
+  for (const [, f, v] of scripts) assert.equal(v, hash(f), `${f}: ?v= is stale, run node test_web.mjs --stamp`);
+}
 console.log("ok");
