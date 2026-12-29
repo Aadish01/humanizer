@@ -226,12 +226,11 @@ if (typeof document !== "undefined") {
   const load = (name, fallback) => { try { return JSON.parse(localStorage.getItem("humanizer." + name)) ?? fallback; } catch (e) { return fallback; } };
   const store = (name, value) => { try { localStorage.setItem("humanizer." + name, JSON.stringify(value)); } catch (e) { $("error").textContent = "This browser would not save your data (storage full or blocked)."; } };
   let sent = null; // draft behind the current result
+  let running = false;
 
   $("demoDraft").textContent = DEMO.draft;
   const show = i => {
-    const p = DEMO.people[i];
-    $("demoSample").textContent = p.samples[0];
-    $("demoText").textContent = p.text;
+    $("demoText").textContent = DEMO.people[i].text;
     [...$("people").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
   };
   DEMO.people.forEach((p, i) => {
@@ -241,17 +240,36 @@ if (typeof document !== "undefined") {
   });
   show(0);
 
+  const showSaved = () => {
+    const n = splitSamples($("samples").value).length;
+    $("saved").textContent = n ? `Saved: ${n} ${n === 1 ? "piece" : "pieces"}` : "";
+  };
   $("key").value = sessionStorage.getItem("humanizer.key") || "";
   $("key").oninput = () => sessionStorage.setItem("humanizer.key", $("key").value.trim());
   for (const id of SAVED) { $(id).value = load(id, ""); $(id).oninput = () => store(id, $(id).value); }
+  $("samples").oninput = () => { $("err1").textContent = ""; store("samples", $("samples").value); showSaved(); };
+  $("source").oninput = () => $("err2").textContent = "";
+  showSaved();
   $("result").oninput = () => { if (!$("result").value.trim()) sent = null; };
 
-  $("go").onclick = async () => {
-    const start = Date.now(), go = $("go"), key = $("key").value.trim();
-    $("error").textContent = $("status").textContent = "";
-    if (!key) { $("error").textContent = "Paste your Claude API key first."; $("key").focus(); return; }
+  const askKey = message => {
+    $("keyerr").textContent = message;
+    $("keypanel").hidden = false;
+    $("key").focus();
+  };
+
+  const run = async () => {
+    if (running) return;
+    for (const id of ["error", "err1", "err2", "keyerr", "status", "forgot"]) $(id).textContent = "";
+    const need = (box, err, message) => { $(err).textContent = message; $(box).focus(); };
+    if (!$("samples").value.trim() && !load("learned", []).length) return need("samples", "err1", "Paste something you wrote here first.");
+    if (!$("source").value.trim()) return need("source", "err2", "Paste the AI text here first.");
+    const key = $("key").value.trim();
+    if (!key) return askKey("");
+    $("keypanel").hidden = true;
+    const start = Date.now(), go = $("go");
     const tick = () => go.textContent = `Working… ${Math.round((Date.now() - start) / 1000)}s`;
-    go.disabled = $("forget").disabled = true; tick();
+    running = go.disabled = $("forget").disabled = true; tick();
     const timer = setInterval(tick, 1000);
     $("warnings").replaceChildren();
     try {
@@ -263,29 +281,38 @@ if (typeof document !== "undefined") {
       $("result").value = r.text;
       sent = draft;
       for (const w of r.warnings) { const li = document.createElement("li"); li.textContent = w; $("warnings").append(li); }
+      $("out").hidden = false;
       $("status").textContent = `Done in ${Math.round((Date.now() - start) / 1000)}s, ${r.samplesUsed} samples used.`;
-    } catch (e) { $("error").textContent = e.message; }
-    clearInterval(timer); go.disabled = $("forget").disabled = false; go.textContent = "Humanize";
+      $("out").scrollIntoView({block: "nearest"});
+    } catch (e) {
+      if (e.message.includes("(401)")) askKey(e.message); // let them fix a wrong key
+      else $("error").textContent = e.message;
+    }
+    clearInterval(timer); running = go.disabled = $("forget").disabled = false; go.textContent = "Make it sound like me";
   };
+  $("go").onclick = run;
+  $("continue").onclick = () => $("key").value.trim() ? run() : askKey("Paste your key here first.");
+  $("key").onkeydown = e => { if (e.key === "Enter") $("continue").click(); };
   $("copy").onclick = async () => {
     try { await navigator.clipboard.writeText($("result").value); $("status").textContent = "Copied."; }
-    catch (e) { $("error").textContent = "Could not copy: " + e.message; }
+    catch (e) { $("status").textContent = "Could not copy. Select the text and copy it yourself."; }
   };
   $("learn").onclick = () => {
     const text = $("result").value.trim();
-    if (!text) { $("error").textContent = "There is no text to learn from."; return; }
+    if (!text) { $("status").textContent = "There is no text to save."; return; }
     $("error").textContent = "";
     store("learned", [...load("learned", []), {text, draft: (sent || "").trim()}].slice(-30));
-    $("status").textContent = "Saved. It will learn from this.";
+    $("status").textContent = $("error").textContent || "Saved. It will learn from this.";
   };
   $("forget").onclick = () => {
     if (!confirm("Delete your key, samples, notes, examples and saved edits from this browser?")) return;
     [...SAVED, "learned", "cache"].forEach(n => localStorage.removeItem("humanizer." + n));
     sessionStorage.removeItem("humanizer.key");
     for (const id of [...SAVED, "key", "source", "result"]) $(id).value = "";
+    for (const id of ["error", "err1", "err2", "keyerr", "status", "saved"]) $(id).textContent = "";
     $("warnings").replaceChildren();
+    $("out").hidden = $("keypanel").hidden = true;
     sent = null;
-    $("error").textContent = "";
-    $("status").textContent = "Your data was deleted.";
+    $("forgot").textContent = "Your data was deleted.";
   };
 }
