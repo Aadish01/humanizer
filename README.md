@@ -16,6 +16,12 @@ Open http://127.0.0.1:8765, paste a few things you wrote under **Your voice**, p
 
 You need Python 3.9+ and either a [Claude Code](https://code.claude.com/docs/en/overview) login or a Claude [API key](#model-access). Nothing else to install with the login.
 
+Or add it to Claude Code, Codex, Cursor and other agents as a skill:
+
+```bash
+npx skills add Aadish01/humanizer
+```
+
 [Compared with blader/humanizer](#compared-with-bladerhumanizer) · [How it works](#how-it-works) · [Usage](#usage) · [Other alternatives](#other-alternatives) · [Limits](#limits)
 
 ## Match your voice
@@ -58,6 +64,8 @@ Each of the 16 texts was judged twice, with the order swapped.
 
 **Facts:** a tie. An AI fact checker found nothing changed or invented by either tool. Normal left out one fact; Deep and blader/humanizer left out none.
 
+The test scripts are in [eval/](eval/).
+
 **What each one is for:**
 
 | | This tool | blader/humanizer |
@@ -67,10 +75,10 @@ Each of the 16 texts was judged twice, with the order swapped.
 | Your samples | Saved once, reused every time | Pasted with the request |
 | Learns from your edits | Yes | Not documented |
 | Fact check | Code compares the texts, then one repair | The model checks its own work |
-| Where it runs | Web page, command line, HTTP API | Inside Claude Code, Codex, Cursor and other agents |
+| Where it runs | Web page, command line, HTTP API, or as an agent skill | Inside Claude Code, Codex, Cursor and other agents |
 | Edits files in place | No | Yes |
 
-If you work inside an AI agent, or have no samples to give, use theirs. If the text has to sound like you, use this one. See [Limits](#limits) for what the test does not show.
+If you have no samples to give, use theirs. If the text has to sound like you, use this one. See [Limits](#limits) for what the test does not show.
 
 ## How it works
 
