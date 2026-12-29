@@ -229,13 +229,20 @@ if (typeof document !== "undefined") {
   let running = false;
 
   $("demoDraft").textContent = DEMO.draft;
-  const show = i => {
+  const show = (i, focus) => {
     $("demoText").textContent = DEMO.people[i].text;
-    [...$("people").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    [...$("people").children].forEach((b, j) => {
+      b.setAttribute("aria-selected", i === j); b.tabIndex = i === j ? 0 : -1;
+      if (i === j && focus) b.focus();
+    });
   };
   DEMO.people.forEach((p, i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = p.label; b.onclick = () => show(i);
+    b.type = "button"; b.setAttribute("role", "tab"); b.textContent = p.label; b.onclick = () => show(i);
+    b.onkeydown = e => {
+      const n = DEMO.people.length, step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: n - 1, ArrowUp: n - 1}[e.key];
+      if (step) { e.preventDefault(); show((i + step) % n, true); }
+    };
     $("people").append(b);
   });
   show(0);
