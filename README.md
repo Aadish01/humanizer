@@ -151,3 +151,7 @@ Through the API, `claude-opus-5-6` needs an account with 30-day data retention.
 ```sh
 python3 test_humanizer.py           # offline, no model calls
 ```
+
+## License
+
+[MIT](LICENSE)
