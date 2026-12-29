@@ -1,0 +1,8 @@
+# Your writing samples. Private: never commit these.
+voices/
+
+.env
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humanizer</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--text:#1d1d1b;--mute:#66655f;--line:#d6d4cd;--accent:#2f5d50;--on:#fff;--warn:#8a4b00}
+@media (prefers-color-scheme:dark){:root{--bg:#161715;--card:#1f201e;--text:#e8e7e2;--mute:#a3a29a;--line:#3a3b37;--accent:#8fc7b5;--on:#10211c;--warn:#f0b66a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 16px}h2{font-size:17px;margin:0 0 8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:0 0 4px}
+textarea,input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+textarea{resize:vertical;min-height:300px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
+.row>div{flex:1 1 180px}
+.check{display:flex;gap:6px;align-items:center;margin:0}
+button{padding:9px 16px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+button.main{background:var(--accent);color:var(--on)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--mute);font-size:13px}
+#warnings,.err{color:var(--warn);overflow-wrap:anywhere}
+section{margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+section textarea{min-height:130px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Humanizer</h1>
+<div class="cols">
+  <div><label for="source">AI-written text</label><textarea id="source" maxlength="100000"></textarea></div>
+  <div><label for="result">Result (you can edit it)</label><textarea id="result"></textarea></div>
+</div>
+<div class="row">
+  <div><label for="voice">Voice</label><select id="voice"></select></div>
+  <div><label for="note">Note (optional)</label><input type="text" id="note" placeholder="e.g. shorter, for WhatsApp"></div>
+  <div>
+    <label class="check"><input type="checkbox" id="deep" aria-describedby="deephint"> Deep</label>
+    <span class="hint" id="deephint">second pass, about 3x the usage; try it if Normal still sounds off</span>
+  </div>
+  <button class="main" id="go">Humanize</button>
+</div>
+<p class="err" id="error" role="alert"></p>
+<div aria-live="polite">
+  <ul id="warnings"></ul>
+  <p class="hint" id="stats"></p>
+</div>
+<div class="row">
+  <button id="copy">Copy</button>
+  <button id="learn" title="Teaches it your style: saves your corrected version as a sample">Save my edited version</button>
+  <span class="hint" id="copied" role="status"></span>
+</div>
+
+<section>
+  <h2>Your voice</h2>
+  <p id="empty" class="hint" hidden>No voice yet. Paste a few things you wrote below and save. Until then, text is only cleaned up in a neutral style.</p>
+  <ul id="voices" class="hint"></ul>
+  <label for="name">Voice name</label>
+  <div class="row"><div><input type="text" id="name" maxlength="40" placeholder="me"></div></div>
+  <label for="samples">Writing samples (separate pieces with a line containing only ---)</label>
+  <textarea id="samples"></textarea>
+  <label for="about">How I think and write (words you always or never use)</label>
+  <textarea id="about"></textarea>
+  <p class="hint">5 to 10 real pieces in the same style as what you want rewritten work best.</p>
+  <button class="main" id="save">Save voice</button>
+  <span class="hint" id="saved" role="status"></span>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let voices = [], aboutDirty = false, sent = null;  // source and voice behind the current result
+
+async function api(path, body) {
+  const res = await fetch(path, body && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+function fail(e) { $("error").textContent = e.message; $("error").scrollIntoView({block: "nearest"}); }
+function item(list, text) { const li = document.createElement("li"); li.textContent = text; $(list).append(li); }
+
+async function load(select) {
+  voices = (await api("/voices")).voices;
+  const chosen = select || $("voice").value || (voices[0] && voices[0].name) || "";
+  $("voice").replaceChildren(new Option("No voice (neutral)", ""), ...voices.map(v => new Option(v.name, v.name)));
+  $("voice").value = chosen;
+  $("voices").replaceChildren();
+  voices.forEach(v => item("voices", `${v.name}: ${v.samples} samples, ${v.words} words`));
+  $("empty").hidden = voices.length > 0;
+  $("learn").disabled = !$("voice").value;
+}
+function showAbout() {
+  const v = voices.find(v => v.name === $("name").value.trim());
+  if (!aboutDirty) $("about").value = v ? v.about : "";
+}
+$("name").oninput = showAbout;
+$("about").oninput = () => aboutDirty = true;
+$("voice").onchange = () => {
+  $("learn").disabled = !$("voice").value;
+  $("name").value = $("voice").value; aboutDirty = false; showAbout();
+};
+
+$("result").oninput = () => { if (!$("result").value.trim()) sent = null; };
+
+$("go").onclick = async () => {
+  const start = Date.now(), go = $("go");
+  const tick = () => go.textContent = `Working… ${Math.round((Date.now() - start) / 1000)}s`;
+  go.disabled = true; tick();
+  const timer = setInterval(tick, 1000);
+  $("error").textContent = $("stats").textContent = $("copied").textContent = "";
+  $("warnings").replaceChildren();
+  try {
+    const asked = {text: $("source").value, voice: $("voice").value};
+    const r = await api("/humanize", {...asked, note: $("note").value, deep: $("deep").checked});
+    $("result").value = r.text;
+    sent = asked;
+    r.warnings.forEach(w => item("warnings", w));
+    const left = r.patterns_left.length ? ` (left: ${r.patterns_left.join(", ")})` : "";
+    $("stats").textContent = `AI patterns: ${r.patterns_before} → ${r.patterns_after}${left}. ${r.samples_used} samples used, ${r.seconds}s.`;
+  } catch (e) { fail(e); }
+  clearInterval(timer); go.disabled = false; go.textContent = "Humanize";
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("result").value); $("copied").textContent = "Copied."; }
+  catch (e) { fail(e); }
+};
+$("learn").onclick = async () => {
+  $("error").textContent = "";
+  try {
+    const body = {voice: $("voice").value, text: $("result").value};
+    if (sent && sent.voice === body.voice) body.draft = sent.text;
+    await api("/learn", body);
+    $("copied").textContent = "Saved. It will learn from this.";
+    await load();
+  } catch (e) { fail(e); }
+};
+$("save").onclick = async () => {
+  $("error").textContent = $("saved").textContent = "";
+  const name = $("name").value.trim(), body = {text: $("samples").value};
+  if (aboutDirty) body.about = $("about").value;
+  try {
+    if (!/^[\p{L}\p{N}_-]{1,40}$/u.test(name)) throw new Error("Voice names are 1-40 letters, digits, _ or -.");
+    const r = await api("/voices/" + encodeURIComponent(name), body);
+    $("samples").value = ""; aboutDirty = false;
+    await load(name); showAbout();
+    $("saved").textContent = `Saved ${r.added} new sample(s).`;
+  } catch (e) { fail(e); }
+};
+load().then(() => { $("name").value = $("voice").value; showAbout(); }).catch(fail);
+</script>
+</body>
+</html>
