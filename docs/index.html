@@ -41,12 +41,14 @@ a{color:var(--accent)}
 details{margin-top:24px}
 summary{min-height:44px;padding:8px 0;font-weight:700;cursor:pointer}
 details label{margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.src{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--accent);border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap}
 footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
 </style>
 </head>
 <body>
 <main>
-<h1>Humanizer</h1>
+<div class="top"><h1>Humanizer</h1><a class="src" href="https://github.com/Aadish01/humanizer" target="_blank" rel="noopener noreferrer">Source code</a></div>
 <p class="lead">Make AI text sound like you.</p>
 
 <div class="cols">
@@ -83,7 +85,8 @@ footer{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
   <label for="key">You need a Claude API key</label>
   <p class="hint"><a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">Get one at platform.claude.com</a></p>
   <input type="password" id="key" autocomplete="off" spellcheck="false" aria-describedby="keyhint keyerr" placeholder="Paste your key here">
-  <p class="hint" id="keyhint">It goes straight to Anthropic and is forgotten when the tab closes. Usage is billed to your account.</p>
+  <p id="keyhint"><strong>We never store your key. It goes straight from your browser to Anthropic and is forgotten when you close this tab.</strong></p>
+  <p class="hint">Usage is billed to your account.</p>
   <p class="err" id="keyerr" role="alert"></p>
   <button type="button" class="main" id="continue">Continue</button>
 </div>
