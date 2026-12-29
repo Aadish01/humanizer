@@ -6,6 +6,30 @@ Rewrites AI text in your own voice, learned from things you have actually writte
 
 ![One AI draft about a moved team lunch, rewritten for three people: one texts in a hurry in lowercase, one writes short and plain, one is warm and chatty. ](assets/example.svg)
 
+## Why not just use another humanizer?
+
+Most humanizers remove AI phrases. This one also learns how **you** write, and remembers it.
+
+| | This tool | [blader/humanizer](https://github.com/blader/humanizer) | ChatGPT or Claude: "make it human" |
+|---|:---:|:---:|:---:|
+| Removes AI phrases | ✅ | ✅ | ✅ |
+| Can copy your writing style | ✅ | ✅ | If you paste samples |
+| Saves your samples for next time | ✅ | ❌ | Depends on the app |
+| Learns when you correct it | ✅ | ❌ | Depends on the app |
+| Code checks that facts survived | ✅ | ❌ | ❌ |
+| Has its own web page | ✅ | ❌ | ✅ |
+| Works well with no samples | Basic | ✅ | Basic |
+
+**Use this one** if the text should sound like you. **Use blader/humanizer** if you have no writing samples and just want AI phrases gone.
+
+### Does it really work better?
+
+We gave both tools the same 16 AI-written blog posts and the same samples from 16 real bloggers. Longer bar is better:
+
+![Which rewrite sounds more like the real person: this tool 32 of 32, blader/humanizer 0 of 32. Passed as human on the TMR detector: this tool 13 of 16, blader/humanizer 0 of 16. Passed as human on the Desklib detector: both 14 of 16.](assets/compare.svg)
+
+Neither tool changed or invented facts. On short messages the two can come out very similar; the gap showed on blog-length text. [Full results](eval/RESULTS.md) · [Run the test yourself](eval/)
+
 ## Install
 
 ```bash
@@ -37,20 +61,6 @@ From the terminal:
 python3 humanizer.py voice add me post1.txt post2.txt
 python3 humanizer.py run draft.txt --voice me --deep
 ```
-
-## How it compares
-
-Tested against [blader/humanizer](https://github.com/blader/humanizer), the best-known open-source humanizer, with the same 16 AI drafts and the same writing samples from 16 real bloggers:
-
-| | blader/humanizer | This tool |
-|---|---|---|
-| Picked as sounding more like the person | 0 of 32 | **32 of 32** |
-| Called AI by the TMR detector | 16 of 16 | **3 of 16** |
-| Called AI by the Desklib detector | 2 of 16 | 2 of 16 |
-| Changed or invented facts | 0 | 0 |
-| Works well without writing samples | **Yes** | Basic clean-up only |
-
-This tool ran in Normal mode. Two AI judges did the picking, and both gave the same score. [Full results](eval/RESULTS.md) · [Run the test yourself](eval/)
 
 ## Good to know
 
