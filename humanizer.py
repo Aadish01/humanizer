@@ -604,6 +604,10 @@ def main(argv=None):
     run.add_argument("--voice")
     run.add_argument("--note", default="")
     run.add_argument("--deep", action="store_true")
+    learn = sub.add_parser("learn")
+    learn.add_argument("file", help="your edited version")
+    learn.add_argument("--draft", required=True, help="the original draft")
+    learn.add_argument("--voice", required=True)
     voice = sub.add_parser("voice").add_subparsers(dest="action", required=True)
     add = voice.add_parser("add")
     add.add_argument("name")
@@ -626,6 +630,17 @@ def main(argv=None):
             print(result["text"])
             for warning in result["warnings"]:
                 print("warning: " + warning, file=sys.stderr)
+        elif args.cmd == "learn":
+            if not voice_dir(args.voice).is_dir():
+                raise NoVoice("No voice called %r." % args.voice)
+            text = Path(args.file).read_text(encoding="utf-8")
+            draft = Path(args.draft).read_text(encoding="utf-8")
+            added = add_sample(args.voice, text, learned=True, draft=draft)
+            if not added:
+                raise ValueError("There is no text to learn from.")
+            print("Learned %d sample(s) for %s." % (added, args.voice))
+            if added > 1 and draft.strip():
+                print("note: the text was split, so the draft was not saved with it.", file=sys.stderr)
         elif args.action == "add":
             total = sum(add_sample(args.name, Path(f).read_text(encoding="utf-8")) for f in args.files)
             print("Added %d sample(s) to %s." % (total, args.name))

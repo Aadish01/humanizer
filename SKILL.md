@@ -32,6 +32,9 @@ Needs Python 3.9+ and either the `claude` command logged in, or `ANTHROPIC_API_K
    `python3 "$SKILL_DIR/humanizer.py" run FILE --voice me [--note "..."] [--deep]`
    Use `--deep` when the user wants the best quality (about 3x the usage). Allow several minutes.
 4. stdout is the rewrite: return it unchanged. stderr lines starting `warning:` are facts to check: show them to the user.
+5. If the user sends back their own edited version of the rewrite, save it to a temp file and teach the voice. `DRAFT` is the file from step 3, not the rewrite:
+   `python3 "$SKILL_DIR/humanizer.py" learn EDITED --draft DRAFT --voice me`
+   Save only text the user edited themselves, exactly as they sent it. Never save the unchanged rewrite, your own edits, or a version you changed because they asked you to.
 
 ## Tell the user
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import os
 import sys
@@ -188,6 +189,51 @@ def examples():
     assert r["warnings"] == ["Could not prepare an example, went on without it: limit"]
 
 
+def cli():
+    def run(*argv):
+        """(exit message or None, stdout)"""
+        old = sys.stdout
+        sys.stdout = out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        try:
+            h.main(list(argv))
+            code = None
+        except SystemExit as e:
+            code = e.code
+        finally:
+            sys.stdout = old
+        out.seek(0)
+        return code, out.read()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        edited, draft, blank = (str(Path(tmp) / n) for n in ("edited", "draft", "blank"))
+        Path(edited).write_text("mine\n", encoding="utf-8")
+        Path(draft).write_text("ai\n", encoding="utf-8")
+        Path(blank).write_text(" \n", encoding="utf-8")
+
+        code, _ = run("learn", edited, "--draft", draft, "--voice", "ghost")
+        assert code == "error: No voice called 'ghost'." and not (h.VOICES / "ghost").exists()
+        h.add_sample("cli", "plain sample")
+        code, _ = run("learn", blank, "--draft", draft, "--voice", "cli")
+        assert code == "error: There is no text to learn from."
+        code, _ = run("learn", edited, "--draft", str(Path(tmp) / "gone"), "--voice", "cli")
+        assert code.startswith("error: ") and h.pick_samples("cli") == ["plain sample"]
+        code, out = run("learn", edited, "--draft", draft, "--voice", "cli")
+        assert code is None and out.strip() == "Learned 1 sample(s) for cli."
+        assert h.pick_pairs("cli") == [("ai", "mine")]
+
+        Path(edited).write_text("one\n---\ntwo\n", encoding="utf-8")
+        old = sys.stderr
+        sys.stderr = err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        try:
+            code, out = run("learn", edited, "--draft", draft, "--voice", "cli")
+        finally:
+            sys.stderr = old
+        err.seek(0)
+        assert code is None and out.strip() == "Learned 2 sample(s) for cli."
+        assert err.read().strip() == "note: the text was split, so the draft was not saved with it."
+        assert h.pick_pairs("cli") == [("ai", "mine")]
+
+
 def http_checks():
     server = h.ThreadingHTTPServer(("127.0.0.1", 0), h.Handler)
     h.Handler.log_message = lambda *a: None
@@ -299,7 +345,7 @@ if __name__ == "__main__":
     h.llm = fake_llm
     with tempfile.TemporaryDirectory() as tmp:
         h.VOICES = Path(tmp)
-        for test in (facts, patterns, voices, pipeline, pairs, examples, http_checks, api_mode):
+        for test in (facts, patterns, voices, pipeline, pairs, examples, cli, http_checks, api_mode):
             test()
             print("ok", test.__name__)
     print("all passed")

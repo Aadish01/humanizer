@@ -60,6 +60,7 @@ From the terminal:
 ```bash
 python3 humanizer.py voice add me post1.txt post2.txt
 python3 humanizer.py run draft.txt --voice me --deep
+python3 humanizer.py learn edited.txt --draft draft.txt --voice me  # after you fix the result
 ```
 
 ## Good to know
